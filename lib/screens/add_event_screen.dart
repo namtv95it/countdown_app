@@ -12,10 +12,12 @@ import '../services/storage_service.dart';
 
 class AddEventScreen extends StatefulWidget {
   final List<Anniversary> existingEvents;
+  final DateTime? initialDate;
 
   const AddEventScreen({
     super.key,
     this.existingEvents = const [],
+    this.initialDate,
   });
 
   @override
@@ -39,6 +41,7 @@ class _AddEventScreenState extends State<AddEventScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedDate = widget.initialDate;
     StorageService().unlockFeature('premium_colors');
   }
 
@@ -59,7 +62,7 @@ class _AddEventScreenState extends State<AddEventScreen> {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: now,
+      initialDate: _selectedDate ?? now,
       firstDate: DateTime(1900),
       lastDate: DateTime(2100),
       builder: (context, child) {

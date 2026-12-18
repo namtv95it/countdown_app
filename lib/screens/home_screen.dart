@@ -31,6 +31,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
 import 'add_event_screen.dart';
+import 'calendar_screen.dart';
 import 'preset_holidays_screen.dart';
 import 'detail_screen.dart';
 import 'gift_screen.dart';
@@ -52,8 +53,6 @@ class _HomeScreenState extends State<HomeScreen>
   List<Anniversary> _anniversaries = [];
   bool _isLoading = true;
   int _currentTab = 0;
-  bool _hasVisitedGiftTab = false;
-  String? _selectedGiftCategory;
   int _featuredIndex = 0;
 
   BannerAd? _bannerAd;
@@ -318,14 +317,12 @@ class _HomeScreenState extends State<HomeScreen>
           // Navigate to a specific special occasion
           _navigateToOccasion(item.occasionId!);
         } else {
-          // Navigate to gift tab (with optional category filter)
-          setState(() {
-            _currentTab = 2;
-            _hasVisitedGiftTab = true;
-            if (item.giftCategoryId != null && item.giftCategoryId!.isNotEmpty) {
-              _selectedGiftCategory = item.giftCategoryId;
-            }
-          });
+          // Mở màn hình Quà tặng (vẫn giữ nguyên component GiftScreen)
+          _openGiftScreen(
+            categoryId: (item.giftCategoryId != null && item.giftCategoryId!.isNotEmpty)
+                ? item.giftCategoryId
+                : null,
+          );
         }
         break;
       case 'url':
@@ -789,11 +786,7 @@ class _HomeScreenState extends State<HomeScreen>
       await _storageService.saveAnniversaries(_anniversaries);
     } else if (result is String && result.startsWith('gift:')) {
       final categoryId = result.substring(5);
-      setState(() {
-        _currentTab = 2; // Chuyển sang tab Quà tặng
-        _hasVisitedGiftTab = true;
-        _selectedGiftCategory = categoryId;
-      });
+      _openGiftScreen(categoryId: categoryId);
     }
   }
 
@@ -1129,17 +1122,40 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  void _openGiftScreen({String? categoryId}) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          backgroundColor: const Color(0xFF0A0A14),
+          body: GiftScreen(
+            key: ValueKey('gift_${categoryId}_${LocalizationService.languageNotifier.value}'),
+            isPremium: AdService.isPremium,
+            initialCategoryId: categoryId,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildCurrentTab() {
     return IndexedStack(
       index: _currentTab,
       children: [
         _buildHeroTab(),
         _buildAllEventsTab(),
-        _hasVisitedGiftTab ? GiftScreen(
-          key: ValueKey('gift_${_selectedGiftCategory}_${LocalizationService.languageNotifier.value}'),
-          isPremium: AdService.isPremium,
-          initialCategoryId: _selectedGiftCategory,
-        ) : const SizedBox.shrink(),
+        CalendarScreen(
+          anniversaries: _anniversaries,
+          accentColor: _accentColor,
+          onEventsAdded: (added) async {
+            setState(() {
+              _anniversaries.addAll(added);
+              _sortAnniversaries();
+              _featuredIndex = 0;
+            });
+            await _storageService.saveAnniversaries(_anniversaries);
+          },
+        ),
         SettingsScreen(
           onEffectChanged: (effect) {
             setState(() => _selectedEffect = effect);
@@ -1518,13 +1534,7 @@ class _HomeScreenState extends State<HomeScreen>
                               children: [
                                 if (item.category.canSuggestProducts) ...[
                                   GestureDetector(
-                                    onTap: () {
-                                      setState(() {
-                                        _currentTab = 2; // Navigate to gift tab
-                                        _hasVisitedGiftTab = true;
-                                        _selectedGiftCategory = item.categoryId;
-                                      });
-                                    },
+                                    onTap: () => _openGiftScreen(categoryId: item.categoryId),
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 20, vertical: 14),
@@ -1954,7 +1964,7 @@ class _HomeScreenState extends State<HomeScreen>
                     _buildNavIcon(0, Icons.home_rounded, t('home')),
                     _buildNavIcon(1, Icons.event_note_rounded, t('events')),
                     const SizedBox(width: 60), // Không gian cho nút giữa
-                    _buildNavIcon(2, Icons.card_giftcard_rounded, t('gifts')),
+                    _buildNavIcon(2, Icons.calendar_month_rounded, t('calendar')),
                     _buildNavIcon(3, Icons.settings_rounded, t('settings')),
                   ],
                 ),
@@ -2019,7 +2029,6 @@ class _HomeScreenState extends State<HomeScreen>
 
         setState(() {
           _currentTab = index;
-          if (index == 2) _hasVisitedGiftTab = true;
         });
       },
       child: SizedBox(
