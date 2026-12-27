@@ -131,6 +131,9 @@ class LocalizationService {
       'weekday_fri': 'T6',
       'weekday_sat': 'T7',
       'weekday_sun': 'CN',
+      'show_holidays_toggle': 'Ngày lễ',
+      'calendar_days_until': 'Còn {days} ngày nữa',
+      'calendar_days_ago': 'Đã qua {days} ngày',
 
       // Gift Screen
       'cat_all': 'Tất cả',
@@ -586,6 +589,9 @@ class LocalizationService {
       'weekday_fri': 'Fri',
       'weekday_sat': 'Sat',
       'weekday_sun': 'Sun',
+      'show_holidays_toggle': 'Holidays',
+      'calendar_days_until': 'In {days} days',
+      'calendar_days_ago': '{days} days ago',
 
       // Gift Screen
       'cat_all': 'All',
